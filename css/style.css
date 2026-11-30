@@ -373,6 +373,16 @@ button {
     margin-bottom: 2rem;
 }
 
+/* زر التمرير لأسفل */
+.scroll-down {
+    position: absolute;
+    bottom: 2rem;
+    left: 50%;
+    transform: translateX(-50%);
+    color: var(--brown-light);
+    font-size: 1.2rem;
+    animation: bounceDown 2s infinite;
+}
 
 @keyframes bounceDown {
     0%, 100% { transform: translateX(-50%) translateY(0); }
@@ -2012,15 +2022,4 @@ body {
 .about,
 #contact {
     background-image: none !important;
-}/* Hide the scroll-down arrow */
-.scroll-down,
-.scroll-down a,
-.scroll-down i {
-    display: none !important;
-}.hero .scroll-down {
-    display: none !important;
-}
-
-.hero a[aria-label*="التمرير"] {
-    display: none !important;
 }
