@@ -1,1 +1,13 @@
-[]
+[
+  {
+    "id": "9dea720b-7154-4990-91ef-4fde871f329d",
+    "name": "مطعم بيتزا 1",
+    "image": "/portfolio-images/1796149714749-8e5aa3f1-214e-4ab5-ba16-04530109383f.jpg",
+    "filename": "1796149714749-8e5aa3f1-214e-4ab5-ba16-04530109383f.jpg",
+    "title": "مطعم بيتزا 1",
+    "description": "بوستر اعلاني لمطعم بيتزا",
+    "category": "social-media",
+    "image_url": "images/portfolio/1796149714749-8e5aa3f1-214e-4ab5-ba16-04530109383f.jpg",
+    "created_at": "2026-12-01T18:28:34.761Z"
+  }
+]
