@@ -1,4 +1,3 @@
-
 /* =====================================================
    FARES JLAL - معرض أعمال مصمم جرافيك
    ملف الوظائف التفاعلية (JavaScript)
@@ -186,16 +185,17 @@ if (currentYearElement) {
     currentYearElement.textContent = new Date().getFullYear();
 }
 
+
 // ===================== تأثير الحركة للأعمال عند التصفية =====================
 var styleSheet = document.createElement('style');
 styleSheet.textContent = '@keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }';
 document.head.appendChild(styleSheet);
 
-/* ===================== تحميل الأعمال من Supabase ===================== */
+
+// ===================== تحميل الأعمال من ملف محلي =====================
 
 (function () {
-    const SUPABASE_URL = 'https://oyxctzzcpszatzczyvqg.supabase.co';
-    const SUPABASE_KEY = 'sb_publishable_AAAHBKHFSJYHdZNP8fcEXw_d3fdiuMf';
+    const DATA_FILE = 'portfolio-data.json';
 
     const categoryNames = {
         logos: 'الشعارات',
@@ -205,30 +205,31 @@ document.head.appendChild(styleSheet);
         other: 'أعمال أخرى'
     };
 
-    async function loadPortfolioFromSupabase() {
+    async function loadPortfolioFromLocalFile() {
         const grid = document.getElementById('portfolioGrid');
 
-        if (!grid || !window.supabase) {
-            console.error('تعذر العثور على شبكة الأعمال أو مكتبة Supabase.');
+        if (!grid) {
+            console.error('تعذر العثور على شبكة الأعمال portfolioGrid.');
             return;
         }
 
         try {
-            const client = window.supabase.createClient(
-                SUPABASE_URL,
-                SUPABASE_KEY
-            );
+            const response = await fetch(DATA_FILE, {
+                cache: 'no-store'
+            });
 
-            const { data, error } = await client
-                .from('portfolio_items')
-                .select('id, title, description, category, image_url')
-                .order('created_at', { ascending: false });
+            if (!response.ok) {
+                throw new Error(
+                    'تعذر تحميل ملف الأعمال: ' + response.status
+                );
+            }
 
-            if (error) throw error;
+            const data = await response.json();
 
-            // عرض الأعمال الحقيقية التي تحتوي على صورة فقط.
-            const items = (data || []).filter(item =>
+            // عرض الأعمال التي تحتوي على مسار صورة فقط.
+            const items = (Array.isArray(data) ? data : []).filter(item =>
                 item.image_url &&
+                typeof item.image_url === 'string' &&
                 item.image_url.trim() !== ''
             );
 
@@ -244,17 +245,25 @@ document.head.appendChild(styleSheet);
                 imageBox.className = 'portfolio-image-placeholder';
 
                 const img = document.createElement('img');
-                img.src = item.image_url;
+
+                // تحويل مسار الصورة إلى مسار صالح داخل الموقع.
+                img.src = new URL(
+                    item.image_url,
+                    document.baseURI
+                ).href;
+
                 img.alt = item.title || 'عمل من معرض فارس جلال';
                 img.loading = 'lazy';
                 img.style.width = '100%';
-img.style.height = 'auto';
-img.style.objectFit = 'contain';
+                img.style.height = 'auto';
+                img.style.objectFit = 'contain';
 
-img.addEventListener('load', function () {
-    card.style.aspectRatio =
-        `${img.naturalWidth} / ${img.naturalHeight}`;
-});
+                img.addEventListener('load', function () {
+                    if (img.naturalWidth && img.naturalHeight) {
+                        card.style.aspectRatio =
+                            `${img.naturalWidth} / ${img.naturalHeight}`;
+                    }
+                });
 
                 // إخفاء البطاقة إذا تعذر تحميل الصورة.
                 img.addEventListener('error', () => {
@@ -268,7 +277,7 @@ img.addEventListener('load', function () {
 
                 const title = document.createElement('h3');
                 title.className = 'portfolio-item-title';
-                title.textContent = item.title || 'عمل جديد';
+                title.textContent = item.title || item.name || 'عمل جديد';
 
                 const category = document.createElement('span');
                 category.className = 'portfolio-item-category';
@@ -280,8 +289,8 @@ img.addEventListener('load', function () {
                 grid.appendChild(card);
             });
 
-            
-            // تشغيل أزرار تصنيف الأعمال
+
+            // ===================== تشغيل أزرار التصنيف =====================
             const filterButtons = document.querySelectorAll(
                 '.filter-btn, .portfolio-filter, [data-filter]'
             );
@@ -298,8 +307,9 @@ img.addEventListener('load', function () {
             }
 
             filterButtons.forEach(button => {
-                // تجنب إضافة مستمع مكرر عند إعادة تحميل الأعمال
+                // تجنب إضافة مستمع مكرر.
                 if (button.dataset.portfolioFilterReady === 'true') return;
+
                 button.dataset.portfolioFilterReady = 'true';
 
                 button.addEventListener('click', function () {
@@ -314,7 +324,8 @@ img.addEventListener('load', function () {
                 });
             });
 
-            // فتح صورة العمل بحجم أكبر عند الضغط عليها
+
+            // ===================== تكبير الصور عند الضغط =====================
             grid.querySelectorAll('.portfolio-item img').forEach(img => {
                 img.style.cursor = 'zoom-in';
 
@@ -347,14 +358,17 @@ img.addEventListener('load', function () {
                     closeButton.addEventListener('click', closeLightbox);
 
                     lightbox.addEventListener('click', function (event) {
-                        if (event.target === lightbox) closeLightbox();
+                        if (event.target === lightbox) {
+                            closeLightbox();
+                        }
                     });
 
                     document.addEventListener('keydown', onKeyDown);
                 });
             });
 
-            // تطبيق التصنيف النشط بعد تحميل الأعمال
+
+            // ===================== تطبيق التصنيف النشط =====================
             const activeFilter = document.querySelector(
                 '.filter-btn.active, .portfolio-filter.active, [data-filter].active'
             );
@@ -367,20 +381,25 @@ img.addEventListener('load', function () {
                 );
             }
 
-            console.log('تم تحميل الأعمال:', items.length);
-
+            console.log(
+                'تم تحميل الأعمال من الملف المحلي:',
+                items.length
+            );
 
         } catch (error) {
-            console.error('خطأ في تحميل الأعمال من Supabase:', error);
+            console.error(
+                'خطأ في تحميل الأعمال من portfolio-data.json:',
+                error
+            );
         }
     }
 
     if (document.readyState === 'loading') {
         document.addEventListener(
             'DOMContentLoaded',
-            loadPortfolioFromSupabase
+            loadPortfolioFromLocalFile
         );
     } else {
-        loadPortfolioFromSupabase();
+        loadPortfolioFromLocalFile();
     }
 })();
